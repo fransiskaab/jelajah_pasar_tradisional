@@ -48,27 +48,49 @@ void main() {
     expect(auth.fullName, 'Pengguna Baru');
   });
 
-  test('semua pasar memiliki empat foto galeri', () {
-    expect(daftarPasar, isNotEmpty);
-    for (final pasar in daftarPasar) {
+  test('minimal 15 pasar tersedia dan memiliki empat foto galeri', () {
+    expect(daftarPasarAwal.length, greaterThanOrEqualTo(15));
+    for (final pasar in daftarPasarAwal) {
       expect(pasar.galleryUrls, hasLength(4), reason: pasar.nama);
     }
   });
 
-  test('filter pasar menggabungkan wilayah, kategori, dan pencarian', () {
-    final provider = PasarProvider();
+  test('filter pasar berdasarkan wilayah hanya mengembalikan wilayah terpilih',
+      () {
+    final results = PasarProvider().filterPasar(wilayah: 'Jawa');
+    expect(results, isNotEmpty);
+    expect(results.every((pasar) => pasar.wilayah == 'Jawa'), isTrue);
+  });
 
-    expect(provider.filterPasar(wilayah: 'Jawa'), hasLength(2));
-    expect(
-      provider.filterPasar(kategori: {'Hasil Laut'}),
-      isEmpty,
-    );
+  test(
+      'filter pasar berdasarkan kategori hanya mengembalikan kategori terpilih',
+      () {
+    final results = PasarProvider().filterPasar(kategori: {'Hasil Laut'});
+    expect(results, isNotEmpty);
+    expect(results.every((pasar) => pasar.kategori == 'Hasil Laut'), isTrue);
+  });
 
-    provider.resetFilter();
+  test('filter pasar berdasarkan kata kunci tidak peka huruf besar-kecil', () {
+    final results = PasarProvider().filterPasar(query: '  pAdAnG  ');
+    expect(results, isNotEmpty);
     expect(
-      provider.filterPasar(query: 'badung').single.nama,
-      'Pasar Badung',
+      results.every(
+        (pasar) =>
+            pasar.nama.toLowerCase().contains('padang') ||
+            pasar.lokasi.toLowerCase().contains('padang'),
+      ),
+      isTrue,
     );
+  });
+
+  test('filter wilayah, kategori, dan kata kunci dapat digabung', () {
+    final results = PasarProvider().filterPasar(
+      wilayah: 'Sumatra',
+      kategori: {'Pangan & Jajanan'},
+      query: 'padang',
+    );
+    expect(results, hasLength(1));
+    expect(results.single.id, 'pasar-raya-padang');
   });
 
   test('favorit dan catatan tersimpan terpisah untuk setiap akun', () async {
